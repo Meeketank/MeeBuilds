@@ -1,5 +1,5 @@
 rules_version = '2';
-// MeeGroup Firestore rules for project "meeket-in" (MeeBI, MeeForms, MeeSite). The same file is in the MeeSite repo.
+// MeeBuilds Firestore rules for project "meeket-in". The same file is in the MeeSite repo.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -102,7 +102,8 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/published/$(name))
         && request.resource.data.keys().hasOnly(['url', 'uid', 'createdAt', 'updatedAt'])
         && request.resource.data.url is string
-        && request.resource.data.url.matches('^https?://[^ ]{4,2000}$')
+        && request.resource.data.url.size() <= 2000
+        && request.resource.data.url.matches('^https?://[^ ]{4,}$')
         && request.resource.data.uid == request.auth.uid;
       allow delete: if isAdmin();
     }
