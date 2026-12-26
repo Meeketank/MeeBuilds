@@ -13,6 +13,9 @@ const splashStart = performance.now()
 const hideSplash = () => { const wait = Math.max(0, 1700 - (performance.now() - splashStart)); setTimeout(() => { splash.classList.add('out'); setTimeout(() => splash.remove(), 700) }, wait) }
 
 // ── state ───────────────────────────────────────────────────────────────────────────────────────
+// follow the device's light or dark setting until the person picks one with the sun/moon button
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => { try { if (localStorage.getItem('mb-theme')) return } catch { /* private mode */ } document.documentElement.dataset.theme = e.matches ? 'dark' : 'light'; render() })
+
 let user: User | null = null, ready = false
 let profile: DocumentData | null = null
 let forms: cloud.FormRow[] | null = null, formsErr = ''
@@ -184,7 +187,6 @@ cloud.watchAuth((u) => {
       render()
     }))
     stops.push(cloud.watchSites(u.uid, (s) => { sites = s; render() }))
-    cloud.syncAdmin(u).catch(() => undefined) // the live profile watch above shows the admin section as soon as it is copied
     cloud.myForms(u).then((f) => { forms = f }).catch((e: Error) => { forms = []; formsErr = `Could not load your forms: ${e.message}` }).finally(render)
   }
   if (!ready) { ready = true; hideSplash() }

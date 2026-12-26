@@ -33,9 +33,6 @@ export const myForms = async (u: User) => (await post<{ forms: FormRow[] }>('pro
 /** A one-use sign-in token so the other app opens with this person already signed in. */
 export const handoffToken = async (u: User, target: string) => (await post<{ token: string }>('handoff', { idToken: await u.getIdToken(), target })).token
 
-/** Asks the server to copy admin status (typeowned = admin on the MeeForms record) to users/{uid}. */
-export const syncAdmin = async (u: User) => (await post<{ admin: boolean }>('admin-sync', { idToken: await u.getIdToken() })).admin
-
 export interface SiteRow { name: string }
 /** MeeSite addresses owned by this person (usernames/{name}.uid == uid). */
 export const watchSites = (uid: string, cb: (s: SiteRow[]) => void) =>
