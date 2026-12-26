@@ -184,6 +184,7 @@ cloud.watchAuth((u) => {
       render()
     }))
     stops.push(cloud.watchSites(u.uid, (s) => { sites = s; render() }))
+    cloud.syncAdmin(u).catch(() => undefined) // the live profile watch above shows the admin section as soon as it is copied
     cloud.myForms(u).then((f) => { forms = f }).catch((e: Error) => { forms = []; formsErr = `Could not load your forms: ${e.message}` }).finally(render)
   }
   if (!ready) { ready = true; hideSplash() }
