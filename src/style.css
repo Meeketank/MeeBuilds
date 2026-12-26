@@ -94,3 +94,18 @@ input{width:100%;padding:.6rem .8rem;border-radius:10px;border:1px solid var(--l
 .foot{margin-top:2rem;padding:2rem clamp(1rem,4vw,3rem);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;color:var(--mute);font-size:.92rem}.foot>div{display:flex;align-items:center;gap:.6rem}.foot b{color:var(--ink);font-family:var(--serif)}.foot nav{display:flex;gap:1.2rem;flex-wrap:wrap}.foot a{text-decoration:none}.foot a:hover{color:var(--gold)}
 @media(max-width:720px){.top nav{display:none}.chip .nm{display:none}.chip{padding:.25rem}.rows li{flex-wrap:wrap}.sp-word{font-size:1.8rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.card.rv{opacity:1;translate:none}}
+/* phones: compact rows instead of tall cards, tighter hero and spacing */
+@media(max-width:720px){
+  body{font-size:16px}
+  .top{padding:.5rem .9rem;gap:.5rem}.top .btn{padding:.4rem .9rem;font-size:.92rem}.brand{font-size:1.2rem}.logo.sm{width:28px;height:28px}.icon{width:36px;height:36px}
+  .hero{padding:1.8rem 1rem 1.4rem}.hero.small{padding-block:1.2rem}.hero h1{font-size:2.1rem}.lead{font-size:1rem;margin:.8rem auto 1.1rem}.eyebrow{margin-bottom:.6rem;font-size:.7rem}
+  .cta .btn.lg{padding:.7rem 1.2rem;font-size:1rem;flex:1}
+  .sec{padding:1.3rem .9rem}.sec-h{margin-bottom:.9rem}.sec-h h2{font-size:1.5rem}.sec-h h2::after{margin-top:.4rem}
+  .grid{grid-template-columns:1fr;gap:.7rem}
+  .card{flex-direction:row;align-items:stretch;border-radius:16px;box-shadow:none;transform:none}
+  .art{height:auto;width:92px;flex:none}.art svg{width:70%;height:auto}.art::before,.art::after{display:none}
+  .body{padding:.7rem .9rem;gap:.1rem}.body h3{font-size:1.15rem}.body .tag{font-size:.7rem}.body p{font-size:.85rem}.body p:nth-of-type(2){display:none}
+  .body .btn{margin-top:.4rem;padding:.35rem .8rem;font-size:.88rem;align-self:flex-start}
+  .panel{padding:.9rem 1rem;border-radius:16px}.cols{gap:.8rem}
+  .foot{padding:1.2rem .9rem;margin-top:.5rem}
+}
