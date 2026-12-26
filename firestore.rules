@@ -1,0 +1,115 @@
+rules_version = '2';
+// MeeGroup Firestore rules for project "meeket-in" (MeeBI, MeeForms, MeeSite). The same file is in the MeeSite repo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The signed-in person's shared profile is marked banned (banned = true, or the name "banned").
+    function isBanned() {
+      let p = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(p) && (get(p).data.get('banned', false) == true || get(p).data.get('displayName', '') == 'banned');
+    }
+    // An admin is a person whose own profile says typeowned = "admin". It is set by hand in the Firebase console and can
+    // never be set or changed from a browser (see the users rules below).
+    function isAdmin() {
+      let p = /databases/$(database)/documents/users/$(request.auth.uid);
+      return request.auth != null && exists(p) && get(p).data.get('typeowned', '') == 'admin' && !isBanned();
+    }
+    // Addresses that belong to MeeGroup itself or would let a site pass for someone official (as in MeeSite's username.ts).
+    function reserved(name) {
+      return name in ['www', 'app', 'api', 'admin', 'administrator', 'root', 'mail', 'email', 'smtp', 'ftp', 'ns1', 'ns2',
+        'cdn', 'static', 'assets', 'blog', 'help', 'support', 'status', 'billing', 'login', 'signin', 'signup', 'auth',
+        'account', 'accounts', 'dashboard', 'dev', 'test', 'staging', 'demo', 'beta', 'docs', 'about', 'terms', 'privacy',
+        'security', 'abuse', 'official', 'meeket', 'meegroup', 'meebuilds', 'meesite', 'meebi', 'meeforms', 'meecut', 'meevi', 'meeve', 'meepdf', 'meebg', 'meedwell', 'meeketank', 'meeket-in',
+        'google', 'whatsapp', 'instagram', 'facebook', 'paytm', 'phonepe', 'upi', 'bank', 'rbi', 'gov', 'sbi', 'hdfc', 'icici'];
+    }
+
+    // Shared sign-in profile (MeeBI, MeeForms, MeeSite). Own document only.
+    // A banned profile is frozen: the person can no longer edit or delete it.
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      // typeowned (admin) can never be written from a browser: not on create, and not changed on update.
+      allow create: if request.auth != null && request.auth.uid == uid
+        && !('typeowned' in request.resource.data);
+      allow update, delete: if request.auth != null && request.auth.uid == uid
+        && resource.data.get('banned', false) != true
+        && resource.data.get('displayName', '') != 'banned'
+        && request.resource.data.get('typeowned', null) == resource.data.get('typeowned', null);
+    }
+
+    // MeeSite web addresses (name.meeket.in): anyone can check one, a signed-in person can take a free one.
+    match /usernames/{name} {
+      allow get: if true;
+      // the MeeBuilds hub lists a person's own addresses (the query must filter on their uid)
+      allow list: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && name.matches('^[a-z0-9]([a-z0-9-]{1,28})[a-z0-9]$')
+        && !reserved(name)
+        && !exists(/databases/$(database)/documents/shortlinks/$(name))
+        && request.resource.data.uid == request.auth.uid
+        && !isBanned();
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // MeeSite published sites: public to read, written only by the owner of that address, and always stamped with
+    // the writer's own uid (the server-side checker bans whoever that uid names, so nobody may write someone else's).
+    match /published/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if request.auth != null
+        && get(/databases/$(database)/documents/usernames/$(name)).data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && !isBanned();
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // MeeSite visitor counters, one document per site per day (stats/{site}_{yyyymmdd}). Counters only: no ids, no IPs, nothing typed.
+    // Anyone visiting a site may add to the allowed counters; only the site's owner may read them.
+    function statKeys() { return ['views', 'visits', 'call', 'wa', 'map', 'mail', 'save', 's0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15']; }
+    // A counter must be a number, never goes down, and moves by at most 50 in one save.
+    function ok(n, b, k) {
+      let d = n.get(k, 0) - b.get(k, 0);
+      return d >= 0 && d <= 50;
+    }
+    function countsOk(n, b) {
+      return ok(n, b, 'views') && ok(n, b, 'visits') && ok(n, b, 'call') && ok(n, b, 'wa') && ok(n, b, 'map') && ok(n, b, 'mail') && ok(n, b, 'save')
+        && ok(n, b, 's0') && ok(n, b, 's1') && ok(n, b, 's2') && ok(n, b, 's3') && ok(n, b, 's4') && ok(n, b, 's5') && ok(n, b, 's6') && ok(n, b, 's7')
+        && ok(n, b, 's8') && ok(n, b, 's9') && ok(n, b, 's10') && ok(n, b, 's11') && ok(n, b, 's12') && ok(n, b, 's13') && ok(n, b, 's14') && ok(n, b, 's15');
+    }
+    match /stats/{id} {
+      allow get: if request.auth != null
+        && get(/databases/$(database)/documents/usernames/$(id.split('_')[0])).data.uid == request.auth.uid;
+      allow list: if false;
+      allow create: if id.matches('^[a-z0-9-]{3,30}_[0-9]{8}$')
+        && request.resource.data.keys().hasOnly(statKeys())
+        && request.resource.data.get('views', 0) <= 1
+        && countsOk(request.resource.data, {});
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(statKeys())
+        && request.resource.data.get('views', 0) <= resource.data.get('views', 0) + 1
+        && request.resource.data.keys().hasAll(resource.data.keys())
+        && countsOk(request.resource.data, resource.data);
+      allow delete: if false;
+    }
+
+    // Short links: name.meeket.in opens any web address. Anyone may read one (MeeSite's redirect does); only an admin writes.
+    // A name that is a MeeSite address (usernames) cannot also be a short link, and the other way round (see usernames).
+    match /shortlinks/{name} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && name.matches('^[a-z0-9]([a-z0-9-]{0,28})[a-z0-9]$')
+        && !reserved(name)
+        && !exists(/databases/$(database)/documents/usernames/$(name))
+        && !exists(/databases/$(database)/documents/published/$(name))
+        && request.resource.data.keys().hasOnly(['url', 'uid', 'createdAt', 'updatedAt'])
+        && request.resource.data.url is string
+        && request.resource.data.url.matches('^https?://[^ ]{4,2000}$')
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    // Everything else, including all MeeForms data (mf_* collections), is closed to browsers.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
