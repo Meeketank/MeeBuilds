@@ -22,3 +22,8 @@ test('ban and admin tests', () => {
   assert.equal(isAdmin({ typeowned: 'user' }), false)
   assert.equal(esc('<a href="x">'), '&lt;a href=&quot;x&quot;&gt;')
 })
+test('links reject non-web schemes and keep http(s) only', () => {
+  for (const bad of ['data:text/html,<script>1</script>', 'JaVaScRiPt:alert(1)', 'vbscript:x', 'file:///etc/passwd', 'ftp://x.com', ' javascript:alert(1)'])
+    assert.ok('error' in linkCheck(bad), bad)
+  assert.deepEqual(linkCheck('http://a.com/b c'), { url: 'http://a.com/b%20c' })
+})
