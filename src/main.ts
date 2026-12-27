@@ -105,8 +105,15 @@ function account() {
 
 function render() {
   const y = scrollY
+  // a live update must not wipe what the person is typing: keep edited fields and the focused one
+  const typed = Array.from(root.querySelectorAll<HTMLInputElement>('input[name],#delmail')).filter((i) => i.value !== i.defaultValue).map((i) => [i.name || i.id, i.value] as const)
+  const fk = (document.activeElement as HTMLInputElement | null)?.name || (document.activeElement as HTMLElement | null)?.id
+  const sel = document.activeElement instanceof HTMLInputElement ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] as const : null
   root.innerHTML = `${banner ? `<div class="ban">${esc(banner)}</div>` : ''}${header()}<main>${hero()}${apps()}${projects()}${short()}</main>${footer()}${account()}<div id="toast" role="status"></div>`
   scrollTo(0, y)
+  for (const [k, v] of typed) { const el = root.querySelector<HTMLInputElement>(`input[name="${k}"],input#${k}`); if (el) el.value = v }
+  if (fk) { const el = root.querySelector<HTMLInputElement>(`input[name="${fk}"],input#${fk}`); if (el) { el.focus(); if (sel?.[0] != null) el.setSelectionRange(sel[0], sel[1]) } }
+  if (drawer && !fk) root.querySelector<HTMLElement>('.drawer .x')?.focus()
   if (first) { first = false; reveal() }
 }
 function reveal() {
@@ -166,6 +173,8 @@ root.addEventListener('submit', async (ev) => {
     try { await cloud.saveLink(user.uid, n, c.url, !editing); editing = null; toast(`${n}.meeket.in is ready.`) } catch { m.textContent = 'Not saved. That name may belong to a website, or the rules are not published yet.' }
   }
 })
+
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer) { drawer = false; render() } })
 
 // tilt the cards toward the pointer
 root.addEventListener('pointermove', (e) => {
