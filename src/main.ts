@@ -24,6 +24,7 @@ let links: cloud.LinkRow[] = [], linksErr = ''
 let editing: string | null = null
 let drawer = false, banner = '', first = true
 let stops: Array<() => void> = []
+let drive: cloud.DriveRow[] | null = null, driveNote = ''
 const root = document.getElementById('root')!
 
 const name = () => (profile?.displayName as string | undefined)?.trim() || user?.displayName || user?.email?.split('@')[0] || 'friend'
@@ -72,11 +73,15 @@ function projects() {
   const sitesHtml = sites.length
     ? `<ul class="rows">${sites.map((s) => `<li><div><b>${esc(s.name)}.meeket.in</b><small>Published website</small></div><span class="pair"><a class="btn mini ghost" href="https://${esc(s.name)}.meeket.in" target="_blank" rel="noopener">View</a><button class="btn mini" data-open="meesite">Edit</button></span></li>`).join('')}</ul>`
     : '<p class="note">No published websites yet.</p>'
+  const driveHtml = driveNote && !(drive && drive.length) ? `<p class="note">${esc(driveNote)}</p>` : drive === null ? '<p class="note">Looking in your Google Drive…</p>' : drive.length
+    ? `<ul class="rows">${drive.map((f) => `<li><div><b>${esc(f.name)}</b><small>${esc(appById(f.app).name)} · ${esc(ago(f.modified))}</small></div><button class="btn mini ghost" data-open="${f.app}"${f.app === 'meeslide' ? ` data-path="/?open=${esc(f.id)}"` : ''}>Open</button></li>`).join('')}</ul>${driveNote ? `<p class="note">${esc(driveNote)}</p>` : ''}`
+    : '<p class="note">Nothing saved to Drive yet. Presentations, photos, diagrams and home designs you save appear here by themselves.</p>'
   const device = APPS.filter((a) => !['meeforms', 'meesite'].includes(a.id)).map((a) => `<li><div><b>${a.name}</b><small>${esc(a.device)}</small></div><button class="btn mini ghost" data-open="${a.id}">Open</button></li>`).join('')
   return `<section id="projects" class="sec"><div class="sec-h"><h2>Your projects</h2><p>What each application keeps for you.</p></div>
   <div class="cols"><div class="panel"><h3><i style="background:${appById('meeforms').c1}"></i>MeeForms</h3>${formsHtml}</div>
   <div class="panel"><h3><i style="background:${appById('meesite').c1}"></i>MeeSite</h3>${sitesHtml}</div>
-  <div class="panel wide"><h3><i style="background:var(--gold)"></i>Kept on your device or Drive</h3><p class="note">These applications keep your work on your own device or in your Google Drive, so it cannot be listed here. Open one to continue.</p><ul class="rows">${device}</ul></div></div></section>`
+  <div class="panel wide"><h3><i style="background:var(--gold)"></i>Saved in your Google Drive</h3>${driveHtml}</div>
+  <div class="panel wide"><h3><i style="background:var(--gold)"></i>Kept on your device</h3><p class="note">These applications keep your work on your own device or in your Google Drive, so it cannot be listed here. Open one to continue.</p><ul class="rows">${device}</ul></div></div></section>`
 }
 
 function short() {
@@ -185,8 +190,30 @@ root.addEventListener('pointermove', (e) => {
 root.addEventListener('pointerout', (e) => { const c = (e.target as HTMLElement).closest<HTMLElement>('.card'); if (c) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry') } })
 
 // ── data ────────────────────────────────────────────────────────────────────────────────────────
-const stopAll = () => { stops.forEach((s) => s()); stops = []; profile = null; forms = null; formsErr = ''; sites = []; links = []; linksErr = '' }
+const stopAll = () => { stops.forEach((s) => s()); stops = []; profile = null; forms = null; formsErr = ''; sites = []; links = []; linksErr = ''; drive = null; driveNote = '' }
 let adminOn = false
+/** Forms and Drive files are read again every 20 s while the tab is open, and at once when the tab returns or the network does. */
+function keepFresh(u: User) {
+  let busy = false
+  const pull = async () => {
+    if (busy || document.hidden) return
+    busy = true
+    try {
+      const [f, d] = await Promise.allSettled([cloud.myForms(u), cloud.driveFiles(u)])
+      let changed = false
+      if (f.status === 'fulfilled') { if (JSON.stringify(f.value) !== JSON.stringify(forms) || formsErr) { forms = f.value; formsErr = ''; changed = true } }
+      else if (forms === null) { forms = []; formsErr = `Could not load your forms: ${f.reason?.message ?? 'try again'}`; changed = true }
+      if (d.status === 'fulfilled') { if (JSON.stringify(d.value) !== JSON.stringify(drive) || driveNote) { drive = d.value; driveNote = ''; changed = true } }
+      else { const n = d.reason instanceof cloud.NeedsDriveLink ? 'Link Google Drive once in any MeeBuilds Application and your saved files will show here.' : 'Could not read your Google Drive files just now. Trying again.'; if (n !== driveNote) { driveNote = n; if (drive === null) drive = []; changed = true } }
+      if (changed) render()
+    } finally { busy = false }
+  }
+  void pull()
+  const t = setInterval(pull, 20000)
+  const wake = () => { void pull() }
+  addEventListener('online', wake); addEventListener('focus', wake); document.addEventListener('visibilitychange', wake)
+  return () => { clearInterval(t); removeEventListener('online', wake); removeEventListener('focus', wake); document.removeEventListener('visibilitychange', wake) }
+}
 cloud.watchAuth((u) => {
   stopAll(); user = u; adminOn = false
   if (u) {
@@ -196,7 +223,7 @@ cloud.watchAuth((u) => {
       render()
     }))
     stops.push(cloud.watchSites(u.uid, (s) => { sites = s; render() }))
-    cloud.myForms(u).then((f) => { forms = f }).catch((e: Error) => { forms = []; formsErr = `Could not load your forms: ${e.message}` }).finally(render)
+    stops.push(keepFresh(u))
   }
   if (!ready) { ready = true; hideSplash() }
   render()
