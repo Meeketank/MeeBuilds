@@ -182,7 +182,15 @@ root.addEventListener('submit', async (ev) => {
   }
 })
 
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer) { drawer = false; render() } })
+addEventListener('keydown', (e) => {
+  if (!drawer) return
+  if (e.key === 'Escape') { drawer = false; render(); return }
+  if (e.key !== 'Tab') return
+  // keep Tab inside the open account drawer
+  const f = Array.from(root.querySelectorAll<HTMLElement>('.drawer button, .drawer input, .drawer summary')).filter((x) => !x.hasAttribute('disabled') && x.offsetParent), a = document.activeElement
+  if (!f.length) return
+  if (e.shiftKey && a === f[0]) { e.preventDefault(); f[f.length - 1]!.focus() } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0]!.focus() }
+})
 
 // tilt the cards toward the pointer
 root.addEventListener('pointermove', (e) => {

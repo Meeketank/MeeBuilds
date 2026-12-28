@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!assets/|privacy|terms|favicon).*)",
+      "source": "/((?!assets/|privacy|terms|favicon|robots|manifest).*)",
       "destination": "/index.html"
     }
   ],
