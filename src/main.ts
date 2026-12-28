@@ -98,7 +98,7 @@ function short() {
 }
 
 function footer() {
-  return `<footer class="foot"><div>${logoSvg('sm')}<b>MeeBuilds</b><span>Made by Meeket Tank</span></div><nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:meebuilds@meeket.in">meebuilds@meeket.in</a><a href="https://meeket.in" rel="noopener">meeket.in</a></nav></footer>`
+  return `<footer class="foot"><div>${logoSvg('sm')}<b>MeeBuilds</b><span>Made by Meeket Tank</span></div><nav aria-label="MeeBuilds applications">${APPS.map((a) => `<a href="${a.url}/" rel="noopener">${a.name}</a>`).join('')}</nav><nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:meebuilds@meeket.in">meebuilds@meeket.in</a><a href="https://meeket.in" rel="noopener">meeket.in</a></nav></footer>`
 }
 
 function account() {
