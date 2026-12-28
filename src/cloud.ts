@@ -55,7 +55,7 @@ export async function deleteAccount(u: User, email: string) {
 /** Files the MeeBuilds Applications saved to this person's own Google Drive (tag appProperties app=<id>). Nothing is copied into Firebase.
  *  Needs Drive linked once in any application; every one uses the same drive.file grant, so the hub can see what they made. */
 export interface DriveRow { app: string; id: string; name: string; modified: string }
-export const DRIVE_APPS = ['meeslide', 'meepic', 'meedraw', 'meedwell']
+export const DRIVE_APPS = ['meeslide', 'meepic', 'meedraw', 'meedwell', 'meedoc']
 export class NeedsDriveLink extends Error {}
 export async function driveFiles(u: User): Promise<DriveRow[]> {
   let t: string
