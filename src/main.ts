@@ -64,17 +64,20 @@ function apps() {
     <button class="btn solid" data-open="${a.id}">Open ${a.name}</button></div></article>`).join('')}</div></section>`
 }
 
-function projects() {
-  if (!user) return `<section id="projects" class="sec"><div class="sec-h"><h2>Your projects</h2><p>Sign in to see everything you have made.</p></div><div class="empty"><div class="ill">${logoSvg('sm')}</div><p>Your forms and websites appear here once you sign in.</p><button class="btn gold" data-act="signin">Sign in</button></div></section>`
-  const formsHtml = formsErr ? `<p class="note err">${esc(formsErr)}</p>` : forms === null ? '<p class="note">Loading your forms…</p>' : forms.length
+function formsHtml() {
+  return formsErr ? `<p class="note err">${esc(formsErr)}</p>` : forms === null ? '<p class="note">Loading your forms…</p>' : forms.length
     ? `<ul class="rows">${forms.map((f) => `<li><div><b>${esc(f.title)}</b><small>${esc(f.status.toLowerCase())} · ${f.responses} response${f.responses === 1 ? '' : 's'} · ${esc(ago(f.updatedAt))}</small></div><button class="btn mini" data-open="meeforms" data-path="/editor/${esc(f.id)}">Edit</button></li>`).join('')}</ul>`
     : '<p class="note">No forms yet.</p>'
+}
+
+function projects() {
+  if (!user) return `<section id="projects" class="sec"><div class="sec-h"><h2>Your projects</h2><p>Sign in to see everything you have made.</p></div><div class="empty"><div class="ill">${logoSvg('sm')}</div><p>Your forms and websites appear here once you sign in.</p><button class="btn gold" data-act="signin">Sign in</button></div></section>`
   const sitesHtml = sites.length
     ? `<ul class="rows">${sites.map((s) => `<li><div><b>${esc(s.name)}.meeket.in</b><small>Published website</small></div><span class="pair"><a class="btn mini ghost" href="https://${esc(s.name)}.meeket.in" target="_blank" rel="noopener">View</a><button class="btn mini" data-open="meesite">Edit</button></span></li>`).join('')}</ul>`
     : '<p class="note">No published websites yet.</p>'
   const device = APPS.filter((a) => !['meeforms', 'meesite'].includes(a.id)).map((a) => `<li><div><b>${a.name}</b><small>${esc(a.device)}</small></div><button class="btn mini ghost" data-open="${a.id}">Open</button></li>`).join('')
   return `<section id="projects" class="sec"><div class="sec-h"><h2>Your projects</h2><p>What each application keeps for you.</p></div>
-  <div class="cols"><div class="panel"><h3><i style="background:${appById('meeforms').c1}"></i>MeeForms</h3>${formsHtml}</div>
+  <div class="cols"><div class="panel"><h3><i style="background:${appById('meeforms').c1}"></i>MeeForms</h3><div id="formsbox">${formsHtml()}</div></div>
   <div class="panel"><h3><i style="background:${appById('meesite').c1}"></i>MeeSite</h3>${sitesHtml}</div>
   <div class="panel wide"><h3><i style="background:var(--gold)"></i>Kept on your device or Drive</h3><p class="note">These applications keep your work on your own device or in your Google Drive, so it cannot be listed here. Open one to continue.</p><ul class="rows">${device}</ul></div></div></section>`
 }
@@ -185,7 +188,17 @@ root.addEventListener('pointermove', (e) => {
 root.addEventListener('pointerout', (e) => { const c = (e.target as HTMLElement).closest<HTMLElement>('.card'); if (c) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry') } })
 
 // ── data ────────────────────────────────────────────────────────────────────────────────────────
-const stopAll = () => { stops.forEach((s) => s()); stops = []; profile = null; forms = null; formsErr = ''; sites = []; links = []; linksErr = '' }
+// the forms list comes from another server that is sometimes briefly unavailable: retry quietly, repaint only that box
+let formsTimer = 0
+async function loadForms(u: User, n = 0): Promise<void> {
+  const paint = () => { const b = document.getElementById('formsbox'); if (b) b.innerHTML = formsHtml() }
+  try { forms = await cloud.myForms(u); formsErr = ''; paint() } catch (e) {
+    if (user !== u) return
+    if (n >= 3) { forms = []; formsErr = `Could not load your forms: ${(e as Error).message}`; paint() }
+    formsTimer = window.setTimeout(() => void loadForms(u, n + 1), n < 3 ? 1500 * (n + 1) : 30000)
+  }
+}
+const stopAll = () => { clearTimeout(formsTimer); stops.forEach((s) => s()); stops = []; profile = null; forms = null; formsErr = ''; sites = []; links = []; linksErr = '' }
 let adminOn = false
 cloud.watchAuth((u) => {
   stopAll(); user = u; adminOn = false
@@ -196,7 +209,7 @@ cloud.watchAuth((u) => {
       render()
     }))
     stops.push(cloud.watchSites(u.uid, (s) => { sites = s; render() }))
-    cloud.myForms(u).then((f) => { forms = f }).catch((e: Error) => { forms = []; formsErr = `Could not load your forms: ${e.message}` }).finally(render)
+    void loadForms(u)
   }
   if (!ready) { ready = true; hideSplash() }
   render()
