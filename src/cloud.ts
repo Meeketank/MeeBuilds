@@ -51,3 +51,20 @@ export async function deleteAccount(u: User, email: string) {
   await post('delete-account', { idToken: await r.user.getIdToken(true), confirmEmail: email })
   await signOut(auth)
 }
+
+/** Files the MeeBuilds Applications saved to this person's own Google Drive (tag appProperties app=<id>). Nothing is copied into Firebase.
+ *  Needs Drive linked once in any application; every one uses the same drive.file grant, so the hub can see what they made. */
+export interface DriveRow { app: string; id: string; name: string; modified: string }
+export const DRIVE_APPS = ['meeslide', 'meepic', 'meedraw', 'meedwell', 'meedoc']
+export class NeedsDriveLink extends Error {}
+export async function driveFiles(u: User): Promise<DriveRow[]> {
+  let t: string
+  try { t = (await post<{ token: string }>('drive-token', { idToken: await u.getIdToken() })).token } catch (e) { if ((e as Error).message.includes('not linked')) throw new NeedsDriveLink(); throw e }
+  const out = await Promise.all(DRIVE_APPS.map(async (app) => {
+    const q = encodeURIComponent(`appProperties has { key='app' and value='${app}' } and trashed=false`)
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=50`, { headers: { authorization: `Bearer ${t}` } })
+    if (!r.ok) throw new Error('Google Drive did not answer.')
+    return ((await r.json()).files as { id: string; name: string; modifiedTime: string }[]).map((f) => ({ app, id: f.id, name: f.name, modified: f.modifiedTime }))
+  }))
+  return out.flat().sort((a, b) => b.modified.localeCompare(a.modified))
+}
