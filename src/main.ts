@@ -203,6 +203,8 @@ root.addEventListener('pointerout', (e) => { const c = (e.target as HTMLElement)
 // ── data ────────────────────────────────────────────────────────────────────────────────────────
 const stopAll = () => { stops.forEach((s) => s()); stops = []; profile = null; forms = null; formsErr = ''; sites = []; links = []; linksErr = ''; drive = null; driveNote = '' }
 let adminOn = false
+/** A universal link, meebuilds.meeket.in/open?app=meepic&id=<Drive file id>: sign in here once, then land in that app with the project open. */
+let want = (() => { const q = new URLSearchParams(location.search), app = q.get('app') ?? '', id = q.get('id') ?? ''; return location.pathname === '/open' && APPS.some((a) => a.id === app) && /^[\w-]{10,}$/.test(id) ? { app, id } : null })()
 /** Forms and Drive files are read again every 20 s while the tab is open, and at once when the tab returns or the network does. */
 function keepFresh(u: User) {
   let busy = false, fails = 0
@@ -240,6 +242,7 @@ cloud.watchAuth((u) => {
   }
   if (!ready) { ready = true; hideSplash() }
   render()
+  if (u && want) { const w = want; want = null; history.replaceState(null, '', '/'); void open(w.app, `/?open=${encodeURIComponent(w.id)}`) }
 })
 render()
 // if Firebase never answers, do not hold the splash forever
