@@ -46,7 +46,7 @@ function header() {
 function hero() {
   const blocks = Array.from({ length: 7 }, (_, i) => `<i class="fb fb${i}"></i>`).join('')
   if (!user) return `<section class="hero"><div class="floaters">${blocks}</div><div class="hero-in">
-    <p class="eyebrow">One account. Seven applications.</p>
+    <p class="eyebrow">One account. ${APPS.length} applications.</p>
     <h1>Everything you build,<br><em>in one place.</em></h1>
     <p class="lead">Sign in once to see your forms, websites and projects from every MeeBuilds Application. Press Edit and you land inside the right one, already signed in.</p>
     <div class="cta"><button class="btn gold lg" data-act="signin">Continue with Google</button><a class="btn ghost lg" href="#apps">See the applications</a></div></div></section>`

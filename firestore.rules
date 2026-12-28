@@ -19,7 +19,7 @@ service cloud.firestore {
       return name in ['www', 'app', 'api', 'admin', 'administrator', 'root', 'mail', 'email', 'smtp', 'ftp', 'ns1', 'ns2',
         'cdn', 'static', 'assets', 'blog', 'help', 'support', 'status', 'billing', 'login', 'signin', 'signup', 'auth',
         'account', 'accounts', 'dashboard', 'dev', 'test', 'staging', 'demo', 'beta', 'docs', 'about', 'terms', 'privacy',
-        'security', 'abuse', 'official', 'meeket', 'meegroup', 'meebuilds', 'meesite', 'meebi', 'meeforms', 'meecut', 'meevi', 'meeve', 'meepdf', 'meebg', 'meedwell', 'meeketank', 'meeket-in',
+        'security', 'abuse', 'official', 'meeket', 'meegroup', 'meebuilds', 'meesite', 'meebi', 'meeforms', 'meedoc', 'meecut', 'meevi', 'meeve', 'meepdf', 'meebg', 'meedwell', 'meeketank', 'meeket-in',
         'google', 'whatsapp', 'instagram', 'facebook', 'paytm', 'phonepe', 'upi', 'bank', 'rbi', 'gov', 'sbi', 'hdfc', 'icici'];
     }
 
