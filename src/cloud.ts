@@ -61,7 +61,7 @@ export async function driveFiles(u: User): Promise<DriveRow[]> {
   let t: string
   try { t = (await post<{ token: string }>('drive-token', { idToken: await u.getIdToken() })).token } catch (e) { if ((e as Error).message.includes('not linked')) throw new NeedsDriveLink(); throw e }
   const out = await Promise.all(DRIVE_APPS.map(async (app) => {
-    const q = encodeURIComponent(`appProperties has { key='app' and value='${app}' } and trashed=false`)
+    const q = encodeURIComponent(`appProperties has { key='app' and value='${app}' } and not appProperties has { key='kind' and value='preview' } and not appProperties has { key='kind' and value='preview' } and trashed=false`)
     const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=50`, { headers: { authorization: `Bearer ${t}` } })
     if (!r.ok) throw new Error('Google Drive did not answer.')
     return ((await r.json()).files as { id: string; name: string; modifiedTime: string }[]).map((f) => ({ app, id: f.id, name: f.name, modified: f.modifiedTime }))
